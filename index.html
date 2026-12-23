@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151c25">
+<meta name="description" content="Free CNC machining calculators for RPM, feed rate, SFM, chip load and unit conversion.">
+<link rel="manifest" href="manifest.json">
+<title>ShopFloor CNC</title>
+<style>
+:root{color-scheme:dark;--bg:#101720;--panel:#1b2734;--panel2:#253547;--text:#f4f7fb;--muted:#aebdca;--accent:#65c4ff;--line:#344556}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px 18px 16px;background:#151c25;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+h1{font-size:22px;margin:0;letter-spacing:.4px}header p{color:var(--muted);margin:5px 0 0;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px}
+.notice{background:#253547;border:1px solid #3d566d;padding:12px;border-radius:12px;color:#dceaf5;font-size:13px;line-height:1.45;margin-bottom:15px}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:16px}
+nav button,.tab{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:13px 10px;border-radius:12px;font-weight:650;text-align:left}
+nav button.active{border-color:var(--accent);background:#20384a}
+.panel{display:none;background:var(--panel);border:1px solid var(--line);padding:16px;border-radius:15px;margin-bottom:14px}
+.panel.active{display:block}h2{font-size:19px;margin:0 0 5px} .sub{color:var(--muted);font-size:13px;margin:0 0 15px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input,select{width:100%;padding:12px;border:1px solid #46596b;border-radius:9px;background:#101923;color:var(--text);font-size:16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.result{margin-top:15px;padding:14px;border-radius:11px;background:#102d3e;border:1px solid #286080}
+.result small{color:#b7d9ec;display:block}.value{font-size:26px;font-weight:750;color:#8bd3ff;margin-top:3px;overflow-wrap:anywhere}
+button.calc{margin-top:14px;width:100%;padding:13px;border:0;border-radius:10px;background:var(--accent);color:#081521;font-size:15px;font-weight:750}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}td,th{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px}
+.hidden{display:none}
+@media(min-width:600px){nav{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>SHOPFLOOR CNC</h1><p>Practical machining calculators · Free starter edition</p></header>
+<main>
+<div class="notice"><strong>Verify before cutting:</strong> These calculators provide math results, not cutting recommendations. Confirm toolmaker data, workholding, machine limits, material condition, and setup. Start conservatively.</div>
+<nav id="nav">
+<button class="active" data-panel="rpm">RPM</button><button data-panel="feed">Feed Rate</button>
+<button data-panel="sfm">SFM</button><button data-panel="chip">Chip Load</button>
+<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button>
+</nav>
+
+<section class="panel active" id="rpm">
+<h2>RPM Calculator</h2><p class="sub">RPM = (SFM × 3.82) ÷ cutter diameter (inches)</p>
+<div class="row"><div><label for="rpmSfm">Surface speed (SFM)</label><input id="rpmSfm" type="number" min="0" step="any" value="300"></div><div><label for="rpmDia">Cutter diameter (in)</label><input id="rpmDia" type="number" min="0" step="any" value="0.5"></div></div>
+<button class="calc" onclick="calcRPM()">Calculate RPM</button><div class="result"><small>Calculated spindle speed</small><div class="value" id="rpmOut">2,292 RPM</div></div>
+</section>
+
+<section class="panel" id="feed">
+<h2>Feed Rate Calculator</h2><p class="sub">Feed (IPM) = RPM × number of teeth × chip load (in/tooth)</p>
+<div class="row"><div><label for="feedRpm">Spindle speed (RPM)</label><input id="feedRpm" type="number" min="0" step="any" value="2292"></div><div><label for="feedTeeth">Number of teeth</label><input id="feedTeeth" type="number" min="1" step="1" value="4"></div></div>
+<label for="feedChip">Chip load (in/tooth)</label><input id="feedChip" type="number" min="0" step="any" value="0.0015">
+<button class="calc" onclick="calcFeed()">Calculate Feed</button><div class="result"><small>Feed rate</small><div class="value" id="feedOut">13.75 IPM</div></div>
+</section>
+
+<section class="panel" id="sfm">
+<h2>SFM Calculator</h2><p class="sub">SFM = (RPM × diameter (inches)) ÷ 3.82</p>
+<div class="row"><div><label for="sfmRpm">Spindle speed (RPM)</label><input id="sfmRpm" type="number" min="0" step="any" value="2292"></div><div><label for="sfmDia">Cutter diameter (in)</label><input id="sfmDia" type="number" min="0" step="any" value="0.5"></div></div>
+<button class="calc" onclick="calcSFM()">Calculate SFM</button><div class="result"><small>Surface speed</small><div class="value" id="sfmOut">300 SFM</div></div>
+</section>
+
+<section class="panel" id="chip">
+<h2>Chip Load Calculator</h2><p class="sub">Chip load = feed (IPM) ÷ (RPM × number of teeth)</p>
+<div class="row"><div><label for="chipFeed">Feed rate (IPM)</label><input id="chipFeed" type="number" min="0" step="any" value="13.75"></div><div><label for="chipRpm">Spindle speed (RPM)</label><input id="chipRpm" type="number" min="0" step="any" value="2292"></div></div>
+<label for="chipTeeth">Number of teeth</label><input id="chipTeeth" type="number" min="1" step="1" value="4">
+<button class="calc" onclick="calcChip()">Calculate Chip Load</button><div class="result"><small>Chip load per tooth</small><div class="value" id="chipOut">0.00150 in/tooth</div></div>
+</section>
+
+<section class="panel" id="convert">
+<h2>Inch / Millimeter Converter</h2><p class="sub">Exact conversion: 1 inch = 25.4 millimeters</p>
+<label for="convValue">Value</label><input id="convValue" type="number" step="any" value="1">
+<div class="row"><div><label for="convDirection">Conversion</label><select id="convDirection"><option value="in-mm">Inches → mm</option><option value="mm-in">mm → inches</option></select></div><div><label>Result</label><div class="result" style="margin-top:0"><div class="value" id="convOut">25.4</div></div></div></div>
+<button class="calc" onclick="calcConvert()">Convert</button>
+</section>
+
+<section class="panel" id="drills">
+<h2>Common Fractional Drill Chart</h2><p class="sub">Reference only. Check the thread specification and required fit before drilling.</p>
+<table><thead><tr><th>Drill</th><th>Decimal (in)</th><th>mm (approx.)</th></tr></thead><tbody>
+<tr><td>1/16</td><td>0.0625</td><td>1.588</td></tr><tr><td>3/32</td><td>0.0938</td><td>2.381</td></tr><tr><td>1/8</td><td>0.1250</td><td>3.175</td></tr><tr><td>5/32</td><td>0.1563</td><td>3.969</td></tr><tr><td>3/16</td><td>0.1875</td><td>4.763</td></tr><tr><td>7/32</td><td>0.2188</td><td>5.556</td></tr><tr><td>1/4</td><td>0.2500</td><td>6.350</td></tr><tr><td>5/16</td><td>0.3125</td><td>7.938</td></tr><tr><td>3/8</td><td>0.3750</td><td>9.525</td></tr><tr><td>7/16</td><td>0.4375</td><td>11.113</td></tr><tr><td>1/2</td><td>0.5000</td><td>12.700</td></tr><tr><td>5/8</td><td>0.6250</td><td>15.875</td></tr><tr><td>3/4</td><td>0.7500</td><td>19.050</td></tr><tr><td>7/8</td><td>0.8750</td><td>22.225</td></tr><tr><td>1</td><td>1.0000</td><td>25.400</td></tr>
+</tbody></table>
+</section>
+<footer>ShopFloor CNC · Starter edition · Always verify machining parameters with tooling and machine documentation.</footer>
+</main>
+<script>
+const num=id=>Number(document.getElementById(id).value);
+const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:d}):"—";
+function valid(ids){for(const id of ids){const el=document.getElementById(id);if(!Number.isFinite(Number(el.value))||Number(el.value)<=0){el.focus();return false}}return true}
+function calcRPM(){if(!valid(["rpmSfm","rpmDia"]))return;document.getElementById("rpmOut").textContent=fmt(num("rpmSfm")*3.82/num("rpmDia"),0)+" RPM"}
+function calcFeed(){if(!valid(["feedRpm","feedTeeth","feedChip"]))return;document.getElementById("feedOut").textContent=fmt(num("feedRpm")*num("feedTeeth")*num("feedChip"),2)+" IPM"}
+function calcSFM(){if(!valid(["sfmRpm","sfmDia"]))return;document.getElementById("sfmOut").textContent=fmt(num("sfmRpm")*num("sfmDia")/3.82,1)+" SFM"}
+function calcChip(){if(!valid(["chipFeed","chipRpm","chipTeeth"]))return;document.getElementById("chipOut").textContent=fmt(num("chipFeed")/(num("chipRpm")*num("chipTeeth")),5)+" in/tooth"}
+function calcConvert(){const v=Number(document.getElementById("convValue").value);if(!Number.isFinite(v))return;const r=document.getElementById("convDirection").value==="in-mm"?v*25.4:v/25.4;document.getElementById("convOut").textContent=fmt(r,5)}
+document.getElementById("convValue").addEventListener("input",calcConvert);
+document.getElementById("convDirection").addEventListener("change",calcConvert);
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===b.dataset.panel))}));
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+calcRPM();calcFeed();calcSFM();calcChip();calcConvert();
+</script>
+</body></html>

@@ -1,0 +1,9 @@
+{
+  "name": "ShopFloor CNC",
+  "short_name": "ShopFloor CNC",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101720",
+  "theme_color": "#151c25",
+  "description": "CNC machining calculators"
+}
