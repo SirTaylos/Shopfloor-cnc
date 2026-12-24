@@ -38,7 +38,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <nav id="nav">
 <button class="active" data-panel="rpm">RPM</button><button data-panel="feed">Feed Rate</button>
 <button data-panel="sfm">SFM</button><button data-panel="chip">Chip Load</button>
-<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="taps">Tap Drill Chart</button><button data-panel="threading">Thread Calculator</button><button data-panel="materials">Material Data</button><button data-panel="bolt">Bolt Circle</button>
+<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="tapcalc">Tap Drill Calculator</button><button data-panel="taps">Tap Drill Chart</button><button data-panel="threading">Thread Calculator</button><button data-panel="materials">Material Data</button><button data-panel="bolt">Bolt Circle</button>
 </nav>
 
 <section class="panel active" id="rpm">
@@ -84,6 +84,23 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <div style="overflow-x:auto"><table id="drillTable"><thead><tr><th>Drill</th><th>Decimal (in)</th><th>mm</th></tr></thead><tbody id="drillRows"></tbody></table></div>
 <p class="sub" style="margin-top:12px">Reference dimensions are nominal. Confirm the actual drill and required fit before machining.</p>
 </section>
+<section class="panel" id="tapcalc">
+<h2>Tap Drill Size Calculator</h2>
+<p class="sub">Calculate a theoretical tap-drill diameter for 60° Unified or ISO metric threads. Choose a standard thread and thread engagement percentage.</p>
+<label for="tapCalcThread">Thread size</label>
+<select id="tapCalcThread"></select>
+<label for="tapEngagement">Thread engagement (%)</label>
+<input id="tapEngagement" type="number" min="1" max="100" step="1" value="75">
+<button class="calc" type="button" onclick="calcTapDrill()">Calculate tap drill</button>
+<div class="result"><small>Calculated tap-drill diameter</small><div class="value" id="tapCalcOut">—</div><small id="tapCalcInchOut">—</small></div>
+<table><tbody>
+<tr><th>Standard chart drill</th><td id="tapCalcChartOut">—</td></tr>
+<tr><th>Thread pitch</th><td id="tapCalcPitchOut">—</td></tr>
+<tr><th>Thread engagement</th><td id="tapCalcPercentOut">—</td></tr>
+</tbody></table>
+<p class="sub" style="margin-top:12px">Formula for a 60° thread: tap drill ≈ major diameter − (1.299038 × pitch × engagement fraction). This is a theoretical estimate, not a substitute for the tap manufacturer's chart. Form/roll taps require different, larger pre-drilled holes. Verify thread class, material, tap type, tolerance, and drawing requirements before machining.</p>
+</section>
+
 <section class="panel" id="taps">
 <h2>Tap Drill Reference</h2>
 <p class="sub">Common cutting-tap drill sizes. Inch threads target approximately 75% thread engagement; metric sizes are standard coarse/fine reference values.</p>
@@ -181,7 +198,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <p class="sub" style="margin-top:12px">These broad ranges are planning references—not manufacturer specifications. They assume a conventional end-milling operation and do not set feed per tooth, depth of cut, or step-over. Reduce speed for long tool stickout, weak workholding, interrupted cuts, poor rigidity, hard/abrasive conditions, or inadequate coolant. Stainless steel work-hardens: avoid dwelling and rubbing, use a sharp tool, and maintain a controlled chip.</p>
 </section>
 
-<footer>ShopFloor CNC · Version 7 · Always verify machining parameters with tooling and machine documentation.</footer>
+<footer>ShopFloor CNC · Version 8 · Always verify machining parameters with tooling and machine documentation.</footer>
 </main>
 <script>
 const num=id=>Number(document.getElementById(id).value);
@@ -252,6 +269,46 @@ function filterTaps(){
  renderTaps(tapData.filter(([thread,s])=>(series==="all"||s===series)&&thread.toLowerCase().includes(q)));
 }
 renderTaps();
+function parseThreadSpec(thread){
+ const metric=thread.match(/^M(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/i);
+ if(metric)return {system:"metric",major:Number(metric[1]),pitch:Number(metric[2]),unit:"mm"};
+ const unified=thread.match(/^(#(\d+)|(\d+\/\d+)|(\d+(?:\.\d+)?))-(\d+)$/i);
+ if(!unified)return null;
+ let major;
+ if(unified[2]!==undefined)major=0.060+0.013*Number(unified[2]);
+ else if(unified[3]!==undefined){const a=unified[3].split("/");major=Number(a[0])/Number(a[1]);}
+ else major=Number(unified[4]);
+ return {system:"inch",major,pitch:1/Number(unified[5]),tpi:Number(unified[5]),unit:"in"};
+}
+function initTapCalculator(){
+ const select=document.getElementById("tapCalcThread");
+ select.innerHTML=tapData.map((row,i)=>`<option value="${i}">${row[0]} (${row[1]})</option>`).join("");
+ const preferred=tapData.findIndex(row=>row[0]==="1/4-20");
+ if(preferred>=0)select.value=String(preferred);
+ calcTapDrill();
+}
+function calcTapDrill(){
+ const idx=Number(document.getElementById("tapCalcThread").value);
+ const engagement=Number(document.getElementById("tapEngagement").value);
+ const row=tapData[idx];
+ if(!row||!Number.isFinite(engagement)||engagement<=0||engagement>100){
+  document.getElementById("tapEngagement").focus();
+  document.getElementById("tapCalcOut").textContent="Enter 1–100%";
+  return;
+ }
+ const spec=parseThreadSpec(row[0]);
+ if(!spec){document.getElementById("tapCalcOut").textContent="Thread format unavailable";return;}
+ const pitch=spec.pitch;
+ const result=spec.major-(1.299038*pitch*(engagement/100));
+ const inch=spec.system==="metric"?result/25.4:result;
+ document.getElementById("tapCalcOut").textContent=spec.system==="metric"?result.toFixed(3)+" mm":result.toFixed(4)+" in";
+ document.getElementById("tapCalcInchOut").textContent=spec.system==="metric"?inch.toFixed(4)+" in":"Equivalent: "+(result*25.4).toFixed(3)+" mm";
+ document.getElementById("tapCalcChartOut").textContent=row[2]+" ("+row[3].toFixed(4)+" in / "+(row[3]*25.4).toFixed(3)+" mm)";
+ document.getElementById("tapCalcPitchOut").textContent=spec.system==="metric"?pitch.toFixed(3)+" mm":"1/"+spec.tpi+" in ("+(pitch*25.4).toFixed(4)+" mm)";
+ document.getElementById("tapCalcPercentOut").textContent=engagement.toFixed(1)+"% (theoretical)";
+}
+document.getElementById("tapCalcThread").addEventListener("change",calcTapDrill);
+document.getElementById("tapEngagement").addEventListener("input",calcTapDrill);
 
 function renderDrills(list=drillData){
  const body=document.getElementById("drillRows");
@@ -366,6 +423,6 @@ document.getElementById("threadSystem").addEventListener("change",()=>{
 document.getElementById("pitchConvert").addEventListener("input",updatePitchTPI);
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
-calcRPM();calcFeed();calcSFM();calcChip();calcConvert();calcThread();updatePitchTPI();renderMaterials();calcBoltCircle();
+calcRPM();calcFeed();calcSFM();calcChip();calcConvert();calcThread();updatePitchTPI();renderMaterials();calcBoltCircle();initTapCalculator();
 </script>
 </body></html>
