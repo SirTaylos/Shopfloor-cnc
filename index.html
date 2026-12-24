@@ -38,7 +38,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <nav id="nav">
 <button class="active" data-panel="rpm">RPM</button><button data-panel="feed">Feed Rate</button>
 <button data-panel="sfm">SFM</button><button data-panel="chip">Chip Load</button>
-<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button>
+<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="taps">Tap Drill Chart</button>
 </nav>
 
 <section class="panel active" id="rpm">
@@ -81,6 +81,18 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <div style="overflow-x:auto"><table id="drillTable"><thead><tr><th>Drill</th><th>Decimal (in)</th><th>mm</th></tr></thead><tbody id="drillRows"></tbody></table></div>
 <p class="sub" style="margin-top:12px">Reference dimensions are nominal. Confirm the actual drill and required fit before machining.</p>
 </section>
+<section class="panel" id="taps">
+<h2>Tap Drill Reference</h2>
+<p class="sub">Common cutting-tap drill sizes. Inch threads target approximately 75% thread engagement; metric sizes are standard coarse/fine reference values.</p>
+<label for="tapSeries">Thread system</label>
+<select id="tapSeries" onchange="filterTaps()">
+<option value="all">All thread systems</option><option value="UNC">UNC – Coarse</option><option value="UNF">UNF – Fine</option><option value="Metric">Metric</option>
+</select>
+<label for="tapSearch">Search thread size (e.g. 1/4-20, M8x1.25, #10-32)</label>
+<input id="tapSearch" type="search" placeholder="Search thread size..." oninput="filterTaps()">
+<div style="overflow-x:auto"><table><thead><tr><th>Thread</th><th>Series</th><th>Tap drill</th><th>Decimal (in)</th><th>mm</th></tr></thead><tbody id="tapRows"></tbody></table></div>
+<p class="sub" style="margin-top:12px">Cutting taps only. Form/roll taps require larger pre-drilled holes. Confirm tap manufacturer data, thread class, material, engagement, and drawing requirements before machining.</p>
+</section>
 <footer>ShopFloor CNC · Starter edition · Always verify machining parameters with tooling and machine documentation.</footer>
 </main>
 <script>
@@ -101,6 +113,43 @@ const drillData = [
 ["A",0.2340],["B",0.2380],["C",0.2420],["D",0.2460],["E",0.2500],["F",0.2570],["G",0.2610],["H",0.2660],["I",0.2720],["J",0.2770],["K",0.2810],["L",0.2900],["M",0.2950],["N",0.3020],["O",0.3160],["P",0.3230],["Q",0.3320],["R",0.3390],["S",0.3480],["T",0.3580],["U",0.3680],["V",0.3770],["W",0.3860],["X",0.3970],["Y",0.4040],["Z",0.4130],
 ["#1",0.2280],["#2",0.2210],["#3",0.2130],["#4",0.2090],["#5",0.2055],["#6",0.2040],["#7",0.2010],["#8",0.1990],["#9",0.1960],["#10",0.1935],["#11",0.1910],["#12",0.1890],["#13",0.1850],["#14",0.1820],["#15",0.1800],["#16",0.1770],["#17",0.1730],["#18",0.1695],["#19",0.1660],["#20",0.1610],["#21",0.1590],["#22",0.1570],["#23",0.1540],["#24",0.1520],["#25",0.1495],["#26",0.1470],["#27",0.1440],["#28",0.1405],["#29",0.1360],["#30",0.1285],["#31",0.1200],["#32",0.1160],["#33",0.1130],["#34",0.1110],["#35",0.1100],["#36",0.1065],["#37",0.1040],["#38",0.1015],["#39",0.0995],["#40",0.0980],["#41",0.0960],["#42",0.0935],["#43",0.0890],["#44",0.0860],["#45",0.0820],["#46",0.0810],["#47",0.0785],["#48",0.0760],["#49",0.0730],["#50",0.0700],["#51",0.0670],["#52",0.0635],["#53",0.0595],["#54",0.0550],["#55",0.0520],["#56",0.0465],["#57",0.0430],["#58",0.0420],["#59",0.0410],["#60",0.0400],["#61",0.0390],["#62",0.0380],["#63",0.0370],["#64",0.0360],["#65",0.0350],["#66",0.0330],["#67",0.0320],["#68",0.0310],["#69",0.0292],["#70",0.0280],["#71",0.0260],["#72",0.0250],["#73",0.0240],["#74",0.0225],["#75",0.0210],["#76",0.0200],["#77",0.0180],["#78",0.0160],["#79",0.0145],["#80",0.0135]
 ];
+
+const tapData = [
+["#0-80","UNF","3/64",0.0469],["#1-64","UNC","#53",0.0595],["#1-72","UNF","#53",0.0595],
+["#2-56","UNC","#50",0.0700],["#2-64","UNF","#50",0.0700],["#3-48","UNC","#47",0.0785],["#3-56","UNF","#45",0.0820],
+["#4-40","UNC","#43",0.0890],["#4-48","UNF","#42",0.0935],["#5-40","UNC","#38",0.1015],["#5-44","UNF","#37",0.1040],
+["#6-32","UNC","#36",0.1065],["#6-40","UNF","#33",0.1130],["#8-32","UNC","#29",0.1360],["#8-36","UNF","#29",0.1360],
+["#10-24","UNC","#25",0.1495],["#10-32","UNF","#21",0.1590],["#12-24","UNC","#16",0.1770],["#12-28","UNF","#14",0.1820],
+["1/4-20","UNC","#7",0.2010],["1/4-28","UNF","#3",0.2130],["5/16-18","UNC","F",0.2570],["5/16-24","UNF","I",0.2720],
+["3/8-16","UNC","5/16",0.3125],["3/8-24","UNF","Q",0.3320],["7/16-14","UNC","U",0.3680],["7/16-20","UNF","25/64",0.3906],
+["1/2-13","UNC","27/64",0.4219],["1/2-20","UNF","29/64",0.4531],["9/16-12","UNC","31/64",0.4844],
+["9/16-18","UNF","33/64",0.5156],["5/8-11","UNC","17/32",0.5313],["5/8-18","UNF","37/64",0.5781],
+["3/4-10","UNC","21/32",0.6563],["3/4-16","UNF","11/16",0.6875],["7/8-9","UNC","49/64",0.7656],
+["7/8-14","UNF","13/16",0.8125],["1-8","UNC","7/8",0.8750],["1-12","UNF","59/64",0.9219],
+["M1.6x0.35","Metric","1.25 mm",1.25/25.4],["M2x0.4","Metric","1.60 mm",1.60/25.4],
+["M2.5x0.45","Metric","2.05 mm",2.05/25.4],["M3x0.5","Metric","2.50 mm",2.50/25.4],
+["M3.5x0.6","Metric","2.90 mm",2.90/25.4],["M4x0.7","Metric","3.30 mm",3.30/25.4],
+["M5x0.8","Metric","4.20 mm",4.20/25.4],["M6x1","Metric","5.00 mm",5.00/25.4],
+["M8x1.25","Metric","6.80 mm",6.80/25.4],["M8x1","Metric","7.00 mm",7.00/25.4],
+["M10x1.5","Metric","8.50 mm",8.50/25.4],["M10x1.25","Metric","8.80 mm",8.80/25.4],
+["M10x1","Metric","9.00 mm",9.00/25.4],["M12x1.75","Metric","10.20 mm",10.20/25.4],
+["M12x1.5","Metric","10.50 mm",10.50/25.4],["M12x1.25","Metric","10.80 mm",10.80/25.4],
+["M14x2","Metric","12.00 mm",12.00/25.4],["M14x1.5","Metric","12.50 mm",12.50/25.4],
+["M16x2","Metric","14.00 mm",14.00/25.4],["M16x1.5","Metric","14.50 mm",14.50/25.4],
+["M20x2.5","Metric","17.50 mm",17.50/25.4],["M20x1.5","Metric","18.50 mm",18.50/25.4],
+["M24x3","Metric","21.00 mm",21.00/25.4],["M24x2","Metric","22.00 mm",22.00/25.4]
+];
+function renderTaps(list=tapData){
+ const body=document.getElementById("tapRows");
+ body.innerHTML=list.map(([thread,series,drill,inch])=>`<tr><td>${thread}</td><td>${series}</td><td>${drill}</td><td>${inch.toFixed(4)}</td><td>${(inch*25.4).toFixed(2)}</td></tr>`).join("");
+}
+function filterTaps(){
+ const q=document.getElementById("tapSearch").value.trim().toLowerCase();
+ const series=document.getElementById("tapSeries").value;
+ renderTaps(tapData.filter(([thread,s])=>(series==="all"||s===series)&&thread.toLowerCase().includes(q)));
+}
+renderTaps();
+
 function renderDrills(list=drillData){
  const body=document.getElementById("drillRows");
  body.innerHTML=list.map(([name,inch])=>`<tr><td>${name}</td><td>${inch.toFixed(4)}</td><td>${(inch*25.4).toFixed(3)}</td></tr>`).join("");

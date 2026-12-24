@@ -1,13 +1,22 @@
-SHOPFLOOR CNC VERSION 2 UPDATE
+SHOPFLOOR CNC VERSION 3 UPDATE
 
-This update adds a searchable drill reference containing common fractional, letter and number drills with decimal-inch and approximate mm sizes.
+Adds searchable tap-drill references:
+- UNC and UNF inch threads, using common cutting-tap chart sizes
+- Common ISO metric coarse and fine threads
+- Drill size in chart designation, decimal inches, and mm
+- Search and thread-system filtering
 
-To update GitHub Pages from Android:
-1. Open your shopfloor-cnc repository on GitHub.
-2. Open index.html, tap the pencil/edit icon, then replace all its contents with the new index.html file's contents. Alternatively delete the old index.html and upload the new one.
-3. Replace sw.js with the new sw.js file.
-4. Commit changes.
+Update from Android:
+1. Download and extract the ZIP.
+2. Open your GitHub shopfloor-cnc repository.
+3. Replace index.html and sw.js with the two files from this update.
+4. Commit the changes.
 5. Wait for GitHub Pages to publish.
-6. On Android, close the installed app completely, reopen it with internet access, and refresh. If it still shows the old version, open the website in Chrome, clear site data/cache for the site, then reopen and reinstall if needed.
+6. Open the installed app with internet access and refresh/reopen it.
 
-Do not replace manifest.json. Verify drill data against a trusted drill manufacturer's chart before production use. These are nominal reference sizes, not recommendations for every hole or thread.
+Important:
+- These are reference starting sizes for cutting taps, not universal process instructions.
+- Form/roll taps require different, larger pre-drill sizes.
+- Verify thread callout, class, material, tap maker recommendations, engagement and drawing requirements.
+- The inch chart is approximately a 75% thread target; actual engagement varies by selected drill.
+- Metric chart entries are nominal standard reference sizes; check your chosen tap supplier and thread standard.
