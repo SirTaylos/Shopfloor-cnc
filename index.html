@@ -43,26 +43,29 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 
 <section class="panel active" id="rpm">
 <h2>RPM Calculator</h2><p class="sub">RPM = (SFM × 3.82) ÷ cutter diameter (inches)</p>
-<div class="row"><div><label for="rpmSfm">Surface speed (SFM)</label><input id="rpmSfm" type="number" min="0" step="any" value="300"></div><div><label for="rpmDia">Cutter diameter (in)</label><input id="rpmDia" type="number" min="0" step="any" value="0.5"></div></div>
+<label for="toolMaterial">Tool material (reference)</label><select id="toolMaterial"><option>Carbide</option><option>HSS</option><option>Other</option></select>
+<div class="row"><div><label for="rpmSfm">Cutting speed</label><input id="rpmSfm" type="number" min="0" step="any" value="300"><select id="rpmSpeedUnit" aria-label="Cutting speed unit"><option value="sfm">SFM</option><option value="mmin">m/min</option></select></div><div><label for="rpmDia">Cutter diameter</label><input id="rpmDia" type="number" min="0" step="any" value="0.5"><select id="rpmDiaUnit" aria-label="Diameter unit"><option value="in">inches</option><option value="mm">millimeters</option></select></div></div>
 <button class="calc" onclick="calcRPM()">Calculate RPM</button><div class="result"><small>Calculated spindle speed</small><div class="value" id="rpmOut">2,292 RPM</div></div>
+<p class="sub" style="margin-top:12px">Enter the cutting speed recommended by your tool manufacturer. Carbide vs. HSS, coating, stainless grade, tool geometry, stickout and machine rigidity all affect the safe starting range.</p>
 </section>
 
 <section class="panel" id="feed">
 <h2>Feed Rate Calculator</h2><p class="sub">Feed (IPM) = RPM × number of teeth × chip load (in/tooth)</p>
-<div class="row"><div><label for="feedRpm">Spindle speed (RPM)</label><input id="feedRpm" type="number" min="0" step="any" value="2292"></div><div><label for="feedTeeth">Number of teeth</label><input id="feedTeeth" type="number" min="1" step="1" value="4"></div></div>
-<label for="feedChip">Chip load (in/tooth)</label><input id="feedChip" type="number" min="0" step="any" value="0.0015">
+<div class="row"><div><label for="feedRpm">Spindle speed (RPM)</label><input id="feedRpm" type="number" min="0" step="any" value="2292"></div><div><label for="feedTeeth">Number of flutes / teeth</label><input id="feedTeeth" type="number" min="1" step="1" value="4"></div></div>
+<label for="feedChip">Chip load per tooth</label><input id="feedChip" type="number" min="0" step="any" value="0.0015"><select id="feedChipUnit" aria-label="Chip load unit"><option value="in">in/tooth</option><option value="mm">mm/tooth</option></select>
 <button class="calc" onclick="calcFeed()">Calculate Feed</button><div class="result"><small>Feed rate</small><div class="value" id="feedOut">13.75 IPM</div></div>
 </section>
 
 <section class="panel" id="sfm">
 <h2>SFM Calculator</h2><p class="sub">SFM = (RPM × diameter (inches)) ÷ 3.82</p>
-<div class="row"><div><label for="sfmRpm">Spindle speed (RPM)</label><input id="sfmRpm" type="number" min="0" step="any" value="2292"></div><div><label for="sfmDia">Cutter diameter (in)</label><input id="sfmDia" type="number" min="0" step="any" value="0.5"></div></div>
+<div class="row"><div><label for="sfmRpm">Spindle speed (RPM)</label><input id="sfmRpm" type="number" min="0" step="any" value="2292"></div><div><label for="sfmDia">Cutter diameter</label><input id="sfmDia" type="number" min="0" step="any" value="0.5"><select id="sfmDiaUnit" aria-label="Diameter unit"><option value="in">inches</option><option value="mm">millimeters</option></select></div></div>
+<label for="sfmOutUnit">Output unit</label><select id="sfmOutUnit"><option value="sfm">SFM</option><option value="mmin">m/min</option></select>
 <button class="calc" onclick="calcSFM()">Calculate SFM</button><div class="result"><small>Surface speed</small><div class="value" id="sfmOut">300 SFM</div></div>
 </section>
 
 <section class="panel" id="chip">
 <h2>Chip Load Calculator</h2><p class="sub">Chip load = feed (IPM) ÷ (RPM × number of teeth)</p>
-<div class="row"><div><label for="chipFeed">Feed rate (IPM)</label><input id="chipFeed" type="number" min="0" step="any" value="13.75"></div><div><label for="chipRpm">Spindle speed (RPM)</label><input id="chipRpm" type="number" min="0" step="any" value="2292"></div></div>
+<div class="row"><div><label for="chipFeed">Feed rate</label><input id="chipFeed" type="number" min="0" step="any" value="13.75"><select id="chipFeedUnit" aria-label="Feed rate unit"><option value="ipm">in/min (IPM)</option><option value="mmpm">mm/min</option></select></div><div><label for="chipRpm">Spindle speed (RPM)</label><input id="chipRpm" type="number" min="0" step="any" value="2292"></div></div>
 <label for="chipTeeth">Number of teeth</label><input id="chipTeeth" type="number" min="1" step="1" value="4">
 <button class="calc" onclick="calcChip()">Calculate Chip Load</button><div class="result"><small>Chip load per tooth</small><div class="value" id="chipOut">0.00150 in/tooth</div></div>
 </section>
@@ -93,19 +96,34 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <div style="overflow-x:auto"><table><thead><tr><th>Thread</th><th>Series</th><th>Tap drill</th><th>Decimal (in)</th><th>mm</th></tr></thead><tbody id="tapRows"></tbody></table></div>
 <p class="sub" style="margin-top:12px">Cutting taps only. Form/roll taps require larger pre-drilled holes. Confirm tap manufacturer data, thread class, material, engagement, and drawing requirements before machining.</p>
 </section>
-<footer>ShopFloor CNC · Starter edition · Always verify machining parameters with tooling and machine documentation.</footer>
+<footer>ShopFloor CNC · Version 4 · Always verify machining parameters with tooling and machine documentation.</footer>
 </main>
 <script>
 const num=id=>Number(document.getElementById(id).value);
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:d}):"—";
 function valid(ids){for(const id of ids){const el=document.getElementById(id);if(!Number.isFinite(Number(el.value))||Number(el.value)<=0){el.focus();return false}}return true}
-function calcRPM(){if(!valid(["rpmSfm","rpmDia"]))return;document.getElementById("rpmOut").textContent=fmt(num("rpmSfm")*3.82/num("rpmDia"),0)+" RPM"}
-function calcFeed(){if(!valid(["feedRpm","feedTeeth","feedChip"]))return;document.getElementById("feedOut").textContent=fmt(num("feedRpm")*num("feedTeeth")*num("feedChip"),2)+" IPM"}
-function calcSFM(){if(!valid(["sfmRpm","sfmDia"]))return;document.getElementById("sfmOut").textContent=fmt(num("sfmRpm")*num("sfmDia")/3.82,1)+" SFM"}
-function calcChip(){if(!valid(["chipFeed","chipRpm","chipTeeth"]))return;document.getElementById("chipOut").textContent=fmt(num("chipFeed")/(num("chipRpm")*num("chipTeeth")),5)+" in/tooth"}
+function calcRPM(){
+ if(!valid(["rpmSfm","rpmDia"]))return;
+ const speed=num("rpmSfm"),dia=num("rpmDia"),speedUnit=document.getElementById("rpmSpeedUnit").value,diaUnit=document.getElementById("rpmDiaUnit").value;
+ const rpm=speedUnit==="sfm"?(speed*12)/(Math.PI*(diaUnit==="in"?dia:dia/25.4)):(speed*1000)/(Math.PI*(diaUnit==="mm"?dia:dia*25.4));
+ document.getElementById("rpmOut").textContent=fmt(rpm,0)+" RPM";
+}
+function calcFeed(){if(!valid(["feedRpm","feedTeeth","feedChip"]))return;const unit=document.getElementById("feedChipUnit").value;document.getElementById("feedOut").textContent=fmt(num("feedRpm")*num("feedTeeth")*num("feedChip"),2)+(unit==="in"?" IPM":" mm/min")}
+function calcSFM(){
+ if(!valid(["sfmRpm","sfmDia"]))return;
+ const rpm=num("sfmRpm"),dia=num("sfmDia"),diaUnit=document.getElementById("sfmDiaUnit").value,outUnit=document.getElementById("sfmOutUnit").value;
+ const diaIn=diaUnit==="in"?dia:dia/25.4, diaMm=diaUnit==="mm"?dia:dia*25.4;
+ const result=outUnit==="sfm"?(rpm*diaIn*Math.PI)/12:(rpm*diaMm*Math.PI)/1000;
+ document.getElementById("sfmOut").textContent=fmt(result,1)+(outUnit==="sfm"?" SFM":" m/min");
+}
+function calcChip(){if(!valid(["chipFeed","chipRpm","chipTeeth"]))return;const unit=document.getElementById("chipFeedUnit").value;document.getElementById("chipOut").textContent=fmt(num("chipFeed")/(num("chipRpm")*num("chipTeeth")),unit==="ipm"?5:4)+(unit==="ipm"?" in/tooth":" mm/tooth")}
 function calcConvert(){const v=Number(document.getElementById("convValue").value);if(!Number.isFinite(v))return;const r=document.getElementById("convDirection").value==="in-mm"?v*25.4:v/25.4;document.getElementById("convOut").textContent=fmt(r,5)}
 document.getElementById("convValue").addEventListener("input",calcConvert);
 document.getElementById("convDirection").addEventListener("change",calcConvert);
+["rpmSpeedUnit","rpmDiaUnit"].forEach(id=>document.getElementById(id).addEventListener("change",calcRPM));
+document.getElementById("feedChipUnit").addEventListener("change",calcFeed);
+["sfmDiaUnit","sfmOutUnit"].forEach(id=>document.getElementById(id).addEventListener("change",calcSFM));
+document.getElementById("chipFeedUnit").addEventListener("change",calcChip);
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===b.dataset.panel))}));
 
 const drillData = [
