@@ -38,7 +38,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <nav id="nav">
 <button class="active" data-panel="rpm">RPM</button><button data-panel="feed">Feed Rate</button>
 <button data-panel="sfm">SFM</button><button data-panel="chip">Chip Load</button>
-<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="taps">Tap Drill Chart</button><button data-panel="threading">Thread Calculator</button>
+<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="taps">Tap Drill Chart</button><button data-panel="threading">Thread Calculator</button><button data-panel="materials">Material Data</button>
 </nav>
 
 <section class="panel active" id="rpm">
@@ -132,7 +132,28 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <p class="sub"><strong>Important:</strong> These are theoretical basic-profile calculations for a 60° thread form. Actual thread dimensions depend on the applicable standard, thread class/tolerance, material, coating, process, and inspection requirements. Do not use these values alone to program or inspect a production thread. Verify against the current ASME/ISO standard, print, gauge requirements, and tooling data.</p>
 </section>
 
-<footer>ShopFloor CNC · Version 5 · Always verify machining parameters with tooling and machine documentation.</footer>
+
+<section class="panel" id="materials">
+<h2>Material &amp; Cutting Data Reference</h2>
+<p class="sub">Conservative starting SFM ranges for conventional solid-carbide and HSS end mills. Use your toolmaker's data whenever available.</p>
+<label for="materialSearch">Find a material</label>
+<input id="materialSearch" type="search" placeholder="Search material or grade (e.g. 316, aluminum, 4140)" oninput="filterMaterials()">
+<label for="materialTool">Tool type</label>
+<select id="materialTool" onchange="filterMaterials()">
+<option value="all">Show carbide and HSS ranges</option>
+<option value="carbide">Solid carbide end mill</option>
+<option value="hss">HSS end mill</option>
+</select>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Material</th><th>Carbide SFM</th><th>HSS SFM</th><th>Machining notes</th></tr></thead>
+<tbody id="materialRows"></tbody>
+</table>
+</div>
+<p class="sub" style="margin-top:12px">These broad ranges are planning references—not manufacturer specifications. They assume a conventional end-milling operation and do not set feed per tooth, depth of cut, or step-over. Reduce speed for long tool stickout, weak workholding, interrupted cuts, poor rigidity, hard/abrasive conditions, or inadequate coolant. Stainless steel work-hardens: avoid dwelling and rubbing, use a sharp tool, and maintain a controlled chip.</p>
+</section>
+
+<footer>ShopFloor CNC · Version 6 · Always verify machining parameters with tooling and machine documentation.</footer>
 </main>
 <script>
 const num=id=>Number(document.getElementById(id).value);
@@ -215,6 +236,28 @@ function filterDrills(){
 renderDrills();
 
 
+
+const materialData = [
+ ["316 Stainless Steel","120–220","25–50","Work-hardening risk; sharp positive tool, steady feed, avoid dwelling."],
+ ["304 Stainless Steel","150–250","30–60","Work-hardening risk; maintain chip formation and avoid rubbing."],
+ ["1018 Mild Steel","300–500","80–120","General-purpose machinability; verify scale, hardness, and tool coating."],
+ ["4140 Steel (Annealed)","200–350","60–100","Range depends strongly on hardness and condition; verify material cert."],
+ ["6061 Aluminum","500–1,000","200–400","Use sharp polished geometry and suitable chip evacuation; avoid built-up edge."],
+ ["Gray Cast Iron","200–400","50–100","Abrasive dust; consider wear-resistant tooling and effective chip/dust control."]
+];
+function renderMaterials(list=materialData){
+ const tool=document.getElementById("materialTool").value;
+ const body=document.getElementById("materialRows");
+ body.innerHTML=list.map(([name,carbide,hss,notes])=>{
+  const c=tool==="hss"?"—":carbide, h=tool==="carbide"?"—":hss;
+  return `<tr><td>${name}</td><td>${c}</td><td>${h}</td><td>${notes}</td></tr>`;
+ }).join("");
+}
+function filterMaterials(){
+ const q=document.getElementById("materialSearch").value.trim().toLowerCase();
+ renderMaterials(materialData.filter(row=>row.join(" ").toLowerCase().includes(q)));
+}
+
 function calcThread(){
  const system=document.getElementById("threadSystem").value;
  const type=document.getElementById("threadType").value;
@@ -254,6 +297,6 @@ document.getElementById("threadSystem").addEventListener("change",()=>{
 document.getElementById("pitchConvert").addEventListener("input",updatePitchTPI);
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
-calcRPM();calcFeed();calcSFM();calcChip();calcConvert();calcThread();updatePitchTPI();
+calcRPM();calcFeed();calcSFM();calcChip();calcConvert();calcThread();updatePitchTPI();renderMaterials();
 </script>
 </body></html>
