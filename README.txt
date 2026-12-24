@@ -1,14 +1,16 @@
-SHOPFLOOR CNC — VERSION 6 UPDATE
+SHOPFLOOR CNC — VERSION 7 UPDATE
 
 Included:
-- index.html (Version 6 with Material & Cutting Data Reference)
-- sw.js (Version 6 service-worker cache)
+- index.html (Version 7 with Bolt Circle Calculator)
+- sw.js (Version 7 service-worker cache)
 
-NEW FEATURE:
-- Searchable reference for 316 and 304 stainless, 1018 mild steel,
-  annealed 4140, 6061 aluminum, and gray cast iron
-- Broad conservative SFM starting ranges for solid-carbide and HSS end mills
-- Tool-type filter and practical machining notes
+NEW FEATURE — BOLT CIRCLE CALCULATOR:
+- Enter center X and Y coordinates
+- Enter bolt circle diameter and number of holes (1–360)
+- Set the starting angle
+- Choose clockwise or counterclockwise hole order
+- View each hole's angle and X/Y coordinates
+- Copy the coordinate table
 
 INSTALL:
 1. Extract this ZIP.
@@ -20,10 +22,7 @@ INSTALL:
    website in Chrome and reopen the installed app.
 
 IMPORTANT:
-SFM values are broad planning references, not guaranteed cutting parameters
-or manufacturer recommendations. They apply only as general end-milling
-starting ranges. They do not provide feed per tooth, depth of cut, or step-over.
-Tool geometry/coating, material hardness, machine rigidity, workholding,
-coolant, tool stickout, and operation type can change suitable parameters.
-Always verify with current toolmaker data and your shop's approved process.
-Start conservatively and prove out safely.
+Coordinates are mathematical results, not a complete CNC program. Confirm
+units, work offset, datum, orientation, hole count, drawing dimensions, and
+machine setup before machining. Check the first-hole angle and direction.
+Verify the coordinates independently before cutting production parts.

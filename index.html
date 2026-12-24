@@ -38,7 +38,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <nav id="nav">
 <button class="active" data-panel="rpm">RPM</button><button data-panel="feed">Feed Rate</button>
 <button data-panel="sfm">SFM</button><button data-panel="chip">Chip Load</button>
-<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="taps">Tap Drill Chart</button><button data-panel="threading">Thread Calculator</button><button data-panel="materials">Material Data</button>
+<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="taps">Tap Drill Chart</button><button data-panel="threading">Thread Calculator</button><button data-panel="materials">Material Data</button><button data-panel="bolt">Bolt Circle</button>
 </nav>
 
 <section class="panel active" id="rpm">
@@ -133,6 +133,34 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 </section>
 
 
+
+<section class="panel" id="bolt">
+<h2>Bolt Circle Calculator</h2>
+<p class="sub">Calculates hole-center coordinates around a bolt circle. Enter the center location, bolt circle diameter, hole count, and starting angle.</p>
+<div class="row">
+ <div><label for="boltUnits">Units</label><select id="boltUnits"><option value="in">Inches</option><option value="mm">Millimeters</option></select></div>
+ <div><label for="boltCount">Number of holes</label><input id="boltCount" type="number" min="1" max="360" step="1" value="4"></div>
+</div>
+<div class="row">
+ <div><label for="boltCenterX">Center X</label><input id="boltCenterX" type="number" step="any" value="0"></div>
+ <div><label for="boltCenterY">Center Y</label><input id="boltCenterY" type="number" step="any" value="0"></div>
+</div>
+<div class="row">
+ <div><label for="boltDiameter">Bolt circle diameter</label><input id="boltDiameter" type="number" min="0" step="any" value="4"></div>
+ <div><label for="boltStart">Starting angle (degrees)</label><input id="boltStart" type="number" step="any" value="0"></div>
+</div>
+<label for="boltDirection">Hole direction</label>
+<select id="boltDirection"><option value="ccw">Counterclockwise</option><option value="cw">Clockwise</option></select>
+<button class="calc" type="button" onclick="calcBoltCircle()">Calculate hole coordinates</button>
+<div class="result"><small>Radius</small><div class="value" id="boltRadiusOut">2.0000 in</div></div>
+<div style="overflow-x:auto">
+<table><thead><tr><th>Hole</th><th>Angle</th><th>X</th><th>Y</th></tr></thead><tbody id="boltRows"></tbody></table>
+</div>
+<button class="calc" type="button" onclick="copyBoltCoordinates()">Copy coordinates</button>
+<p class="sub" id="boltCopyStatus" aria-live="polite"></p>
+<p class="sub">Angle is measured from the positive X axis. A 0° start places the first hole at the right side of the circle. Clockwise reverses the direction. Coordinates are calculated from the entered center and radius; confirm datum, orientation, units, and work offset before programming or cutting.</p>
+</section>
+
 <section class="panel" id="materials">
 <h2>Material &amp; Cutting Data Reference</h2>
 <p class="sub">Conservative starting SFM ranges for conventional solid-carbide and HSS end mills. Use your toolmaker's data whenever available.</p>
@@ -153,7 +181,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <p class="sub" style="margin-top:12px">These broad ranges are planning references—not manufacturer specifications. They assume a conventional end-milling operation and do not set feed per tooth, depth of cut, or step-over. Reduce speed for long tool stickout, weak workholding, interrupted cuts, poor rigidity, hard/abrasive conditions, or inadequate coolant. Stainless steel work-hardens: avoid dwelling and rubbing, use a sharp tool, and maintain a controlled chip.</p>
 </section>
 
-<footer>ShopFloor CNC · Version 6 · Always verify machining parameters with tooling and machine documentation.</footer>
+<footer>ShopFloor CNC · Version 7 · Always verify machining parameters with tooling and machine documentation.</footer>
 </main>
 <script>
 const num=id=>Number(document.getElementById(id).value);
@@ -258,6 +286,47 @@ function filterMaterials(){
  renderMaterials(materialData.filter(row=>row.join(" ").toLowerCase().includes(q)));
 }
 
+
+function calcBoltCircle(){
+ const count=Number(document.getElementById("boltCount").value);
+ const cx=Number(document.getElementById("boltCenterX").value);
+ const cy=Number(document.getElementById("boltCenterY").value);
+ const diameter=Number(document.getElementById("boltDiameter").value);
+ const start=Number(document.getElementById("boltStart").value);
+ const direction=document.getElementById("boltDirection").value;
+ const validCount=Number.isInteger(count)&&count>=1&&count<=360;
+ if(!validCount||![cx,cy,diameter,start].every(Number.isFinite)||diameter<=0){
+  document.getElementById(!validCount?"boltCount":"boltDiameter").focus();
+  document.getElementById("boltCopyStatus").textContent="Enter a whole number of holes from 1 to 360 and valid center, diameter, and angle values.";
+  return;
+ }
+ const radius=diameter/2, sign=direction==="cw"?-1:1;
+ const unit=document.getElementById("boltUnits").value;
+ const digits=unit==="in"?4:3;
+ const rows=[];
+ for(let i=0;i<count;i++){
+  const angle=start+sign*(360/count)*i;
+  const rad=angle*Math.PI/180;
+  const x=cx+radius*Math.cos(rad), y=cy+radius*Math.sin(rad);
+  rows.push({hole:i+1,angle,x,y});
+ }
+ document.getElementById("boltRadiusOut").textContent=radius.toFixed(digits)+" "+unit;
+ document.getElementById("boltRows").innerHTML=rows.map(p=>`<tr><td>${p.hole}</td><td>${p.angle.toFixed(3)}°</td><td>${p.x.toFixed(digits)}</td><td>${p.y.toFixed(digits)}</td></tr>`).join("");
+ document.getElementById("boltCopyStatus").textContent=count+" hole coordinates calculated.";
+}
+function copyBoltCoordinates(){
+ const rows=[...document.querySelectorAll("#boltRows tr")];
+ if(!rows.length){calcBoltCircle();return;}
+ const unit=document.getElementById("boltUnits").value;
+ const text="Hole\\tAngle (deg)\\tX ("+unit+")\\tY ("+unit+")\\n"+
+ rows.map(r=>[...r.children].map(c=>c.textContent.replace("°","")).join("\\t")).join("\\n");
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(()=>document.getElementById("boltCopyStatus").textContent="Coordinates copied.").catch(()=>document.getElementById("boltCopyStatus").textContent="Copy was blocked by the browser. Select the table values manually.");
+ }else{
+  document.getElementById("boltCopyStatus").textContent="Clipboard is unavailable here. Select the table values manually.";
+ }
+}
+
 function calcThread(){
  const system=document.getElementById("threadSystem").value;
  const type=document.getElementById("threadType").value;
@@ -297,6 +366,6 @@ document.getElementById("threadSystem").addEventListener("change",()=>{
 document.getElementById("pitchConvert").addEventListener("input",updatePitchTPI);
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
-calcRPM();calcFeed();calcSFM();calcChip();calcConvert();calcThread();updatePitchTPI();renderMaterials();
+calcRPM();calcFeed();calcSFM();calcChip();calcConvert();calcThread();updatePitchTPI();renderMaterials();calcBoltCircle();
 </script>
 </body></html>
