@@ -38,7 +38,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <nav id="nav">
 <button class="active" data-panel="rpm">RPM</button><button data-panel="feed">Feed Rate</button>
 <button data-panel="sfm">SFM</button><button data-panel="chip">Chip Load</button>
-<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="tapcalc">Tap Drill Calculator</button><button data-panel="taps">Tap Drill Chart</button><button data-panel="threading">Thread Calculator</button><button data-panel="materials">Material Data</button><button data-panel="bolt">Bolt Circle</button>
+<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="tapcalc">Tap Drill Calculator</button><button data-panel="taps">Tap Drill Chart</button><button data-panel="threading">Thread Calculator</button><button data-panel="materials">Material Data</button><button data-panel="bolt">Bolt Circle</button><button data-panel="threadmill">Thread Mill</button>
 </nav>
 
 <section class="panel active" id="rpm">
@@ -151,6 +151,30 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 
 
 
+
+<section class="panel" id="threadmill">
+<h2>Thread Milling Calculator</h2>
+<p class="sub">Estimates the thread-mill cutter centerline diameter from a basic 60° thread profile and cutter diameter. Enter all dimensions in the selected unit system.</p>
+<div class="row">
+ <div><label for="tmUnits">Units</label><select id="tmUnits"><option value="in">Inches</option><option value="mm">Millimeters</option></select></div>
+ <div><label for="tmType">Thread type</label><select id="tmType"><option value="internal">Internal thread</option><option value="external">External thread</option></select></div>
+</div>
+<div class="row">
+ <div><label for="tmMajor">Nominal major diameter</label><input id="tmMajor" type="number" min="0" step="any" value="0.5"></div>
+ <div><label for="tmPitch">Pitch (TPI for inch / mm for metric)</label><input id="tmPitch" type="number" min="0" step="any" value="13"></div>
+</div>
+<label for="tmCutter">Thread mill cutting diameter</label>
+<input id="tmCutter" type="number" min="0" step="any" value="0.25">
+<button class="calc" type="button" onclick="calcThreadMill()">Calculate thread-mill path</button>
+<div class="result"><small>Estimated cutter centerline diameter</small><div class="value" id="tmPathDia">—</div><small id="tmPathRadius">—</small></div>
+<table><tbody>
+<tr><th>Basic pitch diameter</th><td id="tmPitchDia">—</td></tr>
+<tr><th>Approx. radial thread depth</th><td id="tmDepth">—</td></tr>
+<tr><th>Cutter diameter</th><td id="tmCutterOut">—</td></tr>
+</tbody></table>
+<p class="sub" style="margin-top:12px"><strong>Important:</strong> This is a geometry estimate for a basic 60° thread form, not a ready-to-run CNC program or guaranteed toolpath offset. Actual centerline compensation depends on the thread class/tolerance, cutter form and measured diameter, CAM strategy, tool manufacturer's instructions, and machine control. Confirm whether your CAM software expects cutter centerline diameter, radius, or cutter compensation. Verify the entry/exit move, helix direction, Z depth, work offset, and clearance in simulation and a safe prove-out before cutting.</p>
+</section>
+
 <section class="panel" id="bolt">
 <h2>Bolt Circle Calculator</h2>
 <p class="sub">Calculates hole-center coordinates around a bolt circle. Enter the center location, bolt circle diameter, hole count, and starting angle.</p>
@@ -198,7 +222,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <p class="sub" style="margin-top:12px">These broad ranges are planning references—not manufacturer specifications. They assume a conventional end-milling operation and do not set feed per tooth, depth of cut, or step-over. Reduce speed for long tool stickout, weak workholding, interrupted cuts, poor rigidity, hard/abrasive conditions, or inadequate coolant. Stainless steel work-hardens: avoid dwelling and rubbing, use a sharp tool, and maintain a controlled chip.</p>
 </section>
 
-<footer>ShopFloor CNC · Version 8 · Always verify machining parameters with tooling and machine documentation.</footer>
+<footer>ShopFloor CNC · Version 9 · Always verify machining parameters with tooling and machine documentation.</footer>
 </main>
 <script>
 const num=id=>Number(document.getElementById(id).value);
@@ -424,5 +448,47 @@ document.getElementById("pitchConvert").addEventListener("input",updatePitchTPI)
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
 calcRPM();calcFeed();calcSFM();calcChip();calcConvert();calcThread();updatePitchTPI();renderMaterials();calcBoltCircle();initTapCalculator();
+
+function calcThreadMill(){
+ const units=document.getElementById("tmUnits").value;
+ const type=document.getElementById("tmType").value;
+ const major=Number(document.getElementById("tmMajor").value);
+ const pitchInput=Number(document.getElementById("tmPitch").value);
+ const cutter=Number(document.getElementById("tmCutter").value);
+ const ids=["tmMajor","tmPitch","tmCutter"];
+ if(![major,pitchInput,cutter].every(Number.isFinite)||major<=0||pitchInput<=0||cutter<=0){
+  const bad=ids.find(id=>!Number.isFinite(Number(document.getElementById(id).value))||Number(document.getElementById(id).value)<=0);
+  document.getElementById(bad||"tmMajor").focus();
+  document.getElementById("tmPathDia").textContent="Enter positive dimensions";
+  return;
+ }
+ const pitch=units==="in"?1/pitchInput:pitchInput;
+ const majorMm=units==="in"?major*25.4:major;
+ const cutterMm=units==="in"?cutter*25.4:cutter;
+ const pitchMm=pitch;
+ const basicPitchDiaMm=majorMm-0.6495190528*pitchMm;
+ const radialDepthMm=0.61343*pitchMm;
+ const pathDiaMm=type==="internal"?basicPitchDiaMm-cutterMm:basicPitchDiaMm+cutterMm;
+ if(basicPitchDiaMm<=0||pathDiaMm<=0){
+  document.getElementById("tmPathDia").textContent="Check dimensions";
+  document.getElementById("tmPathRadius").textContent="Cutter may be too large for the entered thread geometry.";
+  return;
+ }
+ const cv=v=>units==="in"?v/25.4:v;
+ const suffix=units==="in"?" in":" mm";
+ const digits=units==="in"?4:3;
+ document.getElementById("tmPathDia").textContent=cv(pathDiaMm).toFixed(digits)+suffix;
+ document.getElementById("tmPathRadius").textContent="Centerline radius: "+(cv(pathDiaMm)/2).toFixed(digits)+suffix;
+ document.getElementById("tmPitchDia").textContent=cv(basicPitchDiaMm).toFixed(digits)+suffix;
+ document.getElementById("tmDepth").textContent=cv(radialDepthMm).toFixed(digits)+suffix;
+ document.getElementById("tmCutterOut").textContent=cutter.toFixed(digits)+suffix;
+}
+["tmUnits","tmType"].forEach(id=>document.getElementById(id).addEventListener("change",()=>{
+ const units=document.getElementById("tmUnits").value;
+ document.getElementById("tmMajor").value=units==="in"?"0.5":"12.7";
+ document.getElementById("tmPitch").value=units==="in"?"13":"1.9538";
+ document.getElementById("tmCutter").value=units==="in"?"0.25":"6.35";
+}));
+
 </script>
 </body></html>

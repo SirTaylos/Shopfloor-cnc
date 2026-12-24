@@ -1,24 +1,26 @@
-SHOPFLOOR CNC – VERSION 8 UPDATE
+SHOPFLOOR CNC – VERSION 9 UPDATE
 
-Version 8 preserves the Version 7 calculators and adds a Tap Drill Size Calculator.
+Version 9 preserves the Version 8 calculators and adds a Thread Milling Calculator.
 
-NEW IN VERSION 8
-- Select a standard UNC, UNF, or ISO metric thread from the existing thread reference data.
-- Enter thread engagement from 1% to 100% (75% is the default).
-- Calculate the theoretical tap-drill diameter in inches or millimeters.
-- Compare the calculated result with the standard tap-drill chart entry.
+NEW IN VERSION 9
+- Internal and external thread selections.
+- Inch and millimeter input modes.
+- Basic 60-degree thread pitch diameter estimate.
+- Approximate radial thread depth.
+- Estimated cutter centerline diameter and radius based on the entered thread mill cutting diameter.
+- Unit-aware results.
 
 FILES IN THIS UPDATE
 - index.html
 - sw.js
 
 GITHUB UPDATE INSTRUCTIONS
-1. Download and extract ShopFloor_CNC_V8_Update.zip.
-2. Open your shopfloor-cnc GitHub repository.
+1. Download and extract ShopFloor_CNC_V9_Update.zip.
+2. Open your ShopFloor CNC GitHub repository.
 3. Upload and replace index.html and sw.js.
 4. Keep your existing manifest.json; do not delete it.
 5. Commit the changes and wait for the GitHub Pages deployment to show a green check.
-6. On your phone, open the live site and refresh. If the old version remains, clear the site's stored data in Chrome Site settings and reload.
+6. On your phone, refresh the live site. If the old version remains, clear the site's stored data in Chrome Site settings and reload.
 
 IMPORTANT
-The calculator uses a theoretical 60-degree thread formula. The calculated diameter is an estimate, not a production specification. Use the tap manufacturer's recommendation and verify the thread standard, class, tap style, material, engagement, and drawing requirements. Form/roll taps require different pre-hole sizes.
+The new calculator provides a basic geometry estimate only. It does not generate G-code and is not a substitute for CAM simulation, the thread mill manufacturer's data, thread class/tolerance calculations, or a verified setup. Confirm the exact diameter/compensation convention expected by your CAM software and Fanuc control. Simulate and prove out safely before machining.
