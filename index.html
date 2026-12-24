@@ -38,7 +38,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <nav id="nav">
 <button class="active" data-panel="rpm">RPM</button><button data-panel="feed">Feed Rate</button>
 <button data-panel="sfm">SFM</button><button data-panel="chip">Chip Load</button>
-<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="taps">Tap Drill Chart</button>
+<button data-panel="convert">Unit Converter</button><button data-panel="drills">Drill Chart</button><button data-panel="taps">Tap Drill Chart</button><button data-panel="threading">Thread Calculator</button>
 </nav>
 
 <section class="panel active" id="rpm">
@@ -96,7 +96,43 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:15px 8px 28px
 <div style="overflow-x:auto"><table><thead><tr><th>Thread</th><th>Series</th><th>Tap drill</th><th>Decimal (in)</th><th>mm</th></tr></thead><tbody id="tapRows"></tbody></table></div>
 <p class="sub" style="margin-top:12px">Cutting taps only. Form/roll taps require larger pre-drilled holes. Confirm tap manufacturer data, thread class, material, engagement, and drawing requirements before machining.</p>
 </section>
-<footer>ShopFloor CNC · Version 4 · Always verify machining parameters with tooling and machine documentation.</footer>
+
+<section class="panel" id="threading">
+<h2>CNC Threading Calculator</h2>
+<p class="sub">Approximate basic 60° thread geometry for Unified and ISO metric threads. Values are not class-of-fit or production inspection dimensions.</p>
+<div class="row">
+ <div><label for="threadSystem">Thread system</label><select id="threadSystem"><option value="inch">Inch (TPI)</option><option value="metric">Metric (pitch)</option></select></div>
+ <div><label for="threadType">Thread type</label><select id="threadType"><option value="external">External thread</option><option value="internal">Internal thread</option></select></div>
+</div>
+<div class="row">
+ <div><label for="threadMajor">Nominal major diameter</label><input id="threadMajor" type="number" min="0" step="any" value="0.5"></div>
+ <div><label for="threadPitch">Threads per inch (TPI) / Pitch (mm)</label><input id="threadPitch" type="number" min="0" step="any" value="13"></div>
+</div>
+<button class="calc" type="button" onclick="calcThread()">Calculate thread dimensions</button>
+<div class="result">
+ <small>Calculated basic dimensions</small>
+ <div class="value" id="threadDepthOut">—</div>
+ <small id="threadDepthLabel">Approximate radial thread depth</small>
+</div>
+<table>
+ <tbody>
+  <tr><th>Pitch</th><td id="threadPitchOut">—</td></tr>
+  <tr><th>Basic pitch diameter</th><td id="threadPitchDiaOut">—</td></tr>
+  <tr><th>Basic minor diameter</th><td id="threadMinorOut">—</td></tr>
+  <tr><th>Basic major diameter</th><td id="threadMajorOut">—</td></tr>
+ </tbody>
+</table>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+<h2>Pitch &amp; TPI Converter</h2>
+<div class="row">
+ <div><label for="pitchConvert">Enter pitch (mm)</label><input id="pitchConvert" type="number" min="0" step="any" value="1.25"></div>
+ <div><label for="tpiConvert">Equivalent TPI</label><input id="tpiConvert" type="number" readonly></div>
+</div>
+<p class="sub" style="margin-top:12px">Conversion: TPI = 25.4 ÷ pitch in millimeters.</p>
+<p class="sub"><strong>Important:</strong> These are theoretical basic-profile calculations for a 60° thread form. Actual thread dimensions depend on the applicable standard, thread class/tolerance, material, coating, process, and inspection requirements. Do not use these values alone to program or inspect a production thread. Verify against the current ASME/ISO standard, print, gauge requirements, and tooling data.</p>
+</section>
+
+<footer>ShopFloor CNC · Version 5 · Always verify machining parameters with tooling and machine documentation.</footer>
 </main>
 <script>
 const num=id=>Number(document.getElementById(id).value);
@@ -178,7 +214,46 @@ function filterDrills(){
 }
 renderDrills();
 
+
+function calcThread(){
+ const system=document.getElementById("threadSystem").value;
+ const type=document.getElementById("threadType").value;
+ const major=Number(document.getElementById("threadMajor").value);
+ const pitchInput=Number(document.getElementById("threadPitch").value);
+ if(!Number.isFinite(major)||major<=0||!Number.isFinite(pitchInput)||pitchInput<=0){
+  document.getElementById("threadMajor").focus(); return;
+ }
+ // Convert all calculations to inches, then format in the selected system.
+ const pitchIn=system==="inch"?1/pitchInput:pitchInput/25.4;
+ const majorIn=system==="inch"?major:major/25.4;
+ // Basic 60-degree profile geometry: pitch diameter reduction is 0.649519P.
+ const radialDepthIn=(type==="external"?0.61343:0.54127)*pitchIn;
+ const pitchDiaIn=majorIn-0.649519*pitchIn;
+ const minorDiaIn=majorIn-(type==="external"?1.226869:1.082532)*pitchIn;
+ const factor=system==="inch"?1:25.4;
+ const unit=system==="inch"?"in":"mm";
+ const f=(v,d=5)=>Number.isFinite(v)?(v*factor).toFixed(d)+" "+unit:"Out of range";
+ document.getElementById("threadDepthOut").textContent=f(radialDepthIn,5);
+ document.getElementById("threadDepthLabel").textContent="Approximate radial "+(type==="external"?"external":"internal")+" thread depth";
+ document.getElementById("threadPitchOut").textContent=system==="inch"?f(pitchIn,6):f(pitchIn,4);
+ document.getElementById("threadPitchDiaOut").textContent=f(pitchDiaIn,5);
+ document.getElementById("threadMinorOut").textContent=f(minorDiaIn,5);
+ document.getElementById("threadMajorOut").textContent=f(majorIn,5);
+}
+function updatePitchTPI(){
+ const pitch=Number(document.getElementById("pitchConvert").value);
+ document.getElementById("tpiConvert").value=Number.isFinite(pitch)&&pitch>0?(25.4/pitch).toFixed(4):"";
+}
+document.getElementById("threadSystem").addEventListener("change",()=>{
+ const metric=document.getElementById("threadSystem").value==="metric";
+ document.getElementById("threadMajor").value=metric?"12.7":"0.5";
+ document.getElementById("threadPitch").value=metric?"1.9538":"13";
+ calcThread();
+});
+["threadType","threadMajor","threadPitch"].forEach(id=>document.getElementById(id).addEventListener("input",calcThread));
+document.getElementById("pitchConvert").addEventListener("input",updatePitchTPI);
+
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
-calcRPM();calcFeed();calcSFM();calcChip();calcConvert();
+calcRPM();calcFeed();calcSFM();calcChip();calcConvert();calcThread();updatePitchTPI();
 </script>
 </body></html>

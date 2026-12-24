@@ -1,20 +1,21 @@
-SHOPFLOOR CNC VERSION 4 UPDATE
+SHOPFLOOR CNC — VERSION 5 UPDATE
 
-Adds metric and imperial unit support to the existing machining calculators while retaining the Version 3 drill and tap references.
+Included:
+- index.html (Version 5 with CNC Threading Calculator)
+- sw.js (Version 5 service-worker cache)
 
-Calculator updates:
-- RPM from SFM or m/min, with cutter diameter entered in inches or mm
-- Feed rate from chip load in inches/tooth or mm/tooth
-- Surface speed output in SFM or m/min, with diameter in inches or mm
-- Chip load from feed rate in IPM or mm/min
-- Existing inch/mm converter, searchable drill chart and tap drill chart retained
+INSTALL:
+1. Extract this ZIP.
+2. In your existing GitHub repository, upload/replace index.html and sw.js.
+3. Commit the changes.
+4. Keep your existing manifest.json; do not delete it.
+5. Refresh the live website. If the installed Android app shows the old version, close it fully and reopen it after the new service worker activates.
 
-INSTALL FROM ANDROID:
-1. Download and extract this ZIP.
-2. Open your ShopFloor CNC GitHub repository.
-3. Upload/replace index.html and sw.js from this folder. Do not replace manifest.json.
-4. Commit the changes and wait for GitHub Pages to publish.
-5. Refresh the website. If the installed app still shows old content, close it completely and reopen it online.
+NEW FEATURES:
+- Approximate basic 60-degree internal/external thread geometry
+- Inch TPI and metric pitch inputs
+- Basic pitch and minor diameter estimates
+- Pitch-to-TPI conversion
 
-MACHINING SAFETY:
-These are mathematical calculators, not cutting-condition recommendations. Enter cutting speeds and chip loads from the tool manufacturer's data for the exact tool, work material, setup and machine. Carbide/HSS alone does not determine a safe speed. Verify machine limits, workholding, tool reach, coolant and setup; start conservatively.
+SAFETY / ENGINEERING NOTE:
+These calculations are theoretical basic-profile estimates only, not tolerance limits, class-of-fit dimensions, tap drill recommendations, or inspection values. Verify the applicable ASME/ISO standard, drawing, thread class, gauges, tooling data, and process before machining.
